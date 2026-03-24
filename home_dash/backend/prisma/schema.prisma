@@ -1,0 +1,32 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique @db.VarChar(80)
+  passwordHash String   @map("password_hash")
+  role         String   @default("viewer") @db.VarChar(20)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Application {
+  id          Int      @id @default(autoincrement())
+  name        String   @db.VarChar(120)
+  iconUrl     String?  @map("icon_url") @db.VarChar(2048)
+  localUrl    String?  @map("local_url") @db.VarChar(2048)
+  externalUrl String?  @map("external_url") @db.VarChar(2048)
+  description String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("applications")
+}

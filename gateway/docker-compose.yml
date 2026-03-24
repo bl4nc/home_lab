@@ -1,0 +1,31 @@
+services:
+  gateway:
+    build:
+      context: ./nginx
+    container_name: homelab-gateway
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
+    env_file:
+    - .env
+    # environment:
+    #   SSL_CN: ${SSL_CN:-homelab.local}
+    #   SSL_SAN_DNS: ${SSL_SAN_DNS:-localhost}
+    #   SSL_SAN_IP: ${SSL_SAN_IP:-127.0.0.1}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d/default.conf.template:/etc/nginx/conf.d/default.conf.template:ro
+      - ./nginx/conf.d/apps:/etc/nginx/conf.d/apps:ro
+      - ./nginx/html:/usr/share/nginx/html:ro
+      - ./nginx/certs:/etc/nginx/certs
+      - ./nginx/logs:/var/log/nginx
+      - ./nginx/scripts/entrypoint.sh:/entrypoint.sh:ro
+      - ./nginx/.htpasswd:/etc/nginx/.htpasswd:ro
+    networks:
+      - homelab-gateway
+
+networks:
+  homelab-gateway:
+    name: homelab-gateway
+    driver: bridge

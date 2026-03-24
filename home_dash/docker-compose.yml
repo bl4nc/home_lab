@@ -1,0 +1,73 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: homelab-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-homelab}
+      POSTGRES_USER: ${POSTGRES_USER:-homelab}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-homelab123}
+    volumes:
+      - ./config/pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-homelab} -d ${POSTGRES_DB:-homelab}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    container_name: homelab-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_NAME: ${POSTGRES_DB:-homelab}
+      DATABASE_USER: ${POSTGRES_USER:-homelab}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-homelab123}
+      JWT_SECRET: ${JWT_SECRET:-troque-este-segredo}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
+      INITIAL_ADMIN_USERNAME: ${INITIAL_ADMIN_USERNAME:-admin}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-admin123}
+      INITIAL_ADMIN_ROLE: ${INITIAL_ADMIN_ROLE:-admin}
+      LOCAL_HOSTS: ${LOCAL_HOSTS:-localhost,127.0.0.1,::1}
+    volumes:
+      - /sys/class/thermal:/sys/class/thermal:ro
+      - /sys/devices:/sys/devices:ro
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: homelab-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      VITE_ALLOWED_HOSTS: ${VITE_ALLOWED_HOSTS:-localhost,127.0.0.1,192.168.1.76,homelab.rrocha.dev}
+
+  nginx:
+    build:
+      context: ./nginx
+    container_name: homelab-nginx
+    restart: unless-stopped
+    depends_on:
+      - backend
+      - frontend
+    environment:
+      SSL_CN: ${SSL_CN:-homelab.local}
+    volumes:
+      - ./nginx/certs:/etc/nginx/certs
+    networks:
+      - default
+      - homelab-gateway
+
+networks:
+  homelab-gateway:
+    external: true
+    name: homelab-gateway

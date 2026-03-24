@@ -1,0 +1,9 @@
+.env
+nginx/certs/*.crt
+nginx/certs/*.key
+nginx/logs/*.log
+
+pg_data
+*.env
+.htpasswd
+*.htpasswd
